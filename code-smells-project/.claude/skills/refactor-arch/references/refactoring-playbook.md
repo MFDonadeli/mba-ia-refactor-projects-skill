@@ -2,27 +2,38 @@
 
 Use este arquivo na **Fase 3 (Refatoração)**. Cada padrão `Pxx` corrige o anti-pattern `APxx` de mesmo número do catálogo (`anti-patterns.md`).
 
-Os exemplos usam um domínio fictício de **biblioteca** (livros, membros, empréstimos) em Python/Flask e Node.js/Express. **Eles são ilustrativos:** aplique a mesma transformação usando os nomes, entidades, mensagens e formato de resposta do projeto que está sendo refatorado. Nunca copie nomes ou regras dos exemplos para o projeto. Para outras stacks, use os recursos equivalentes.
+As instruções são independentes de linguagem, framework e domínio. Utilize os recursos equivalentes da stack existente e preserve os nomes, entidades, regras de negócio e contratos do projeto. Aplique os padrões pertinentes aos problemas identificados.
+
+Cada padrão traz exemplos **antes/depois** em Python/Flask e Node.js/Express usando um domínio fictício de biblioteca (livros, membros, empréstimos). Eles ilustram a transformação; aplique-a com os nomes, mensagens e formato de resposta do projeto que está sendo refatorado.
 
 ## Ordem de aplicação
 
-Aplique na ordem abaixo — as primeiras etapas criam a estrutura que as seguintes usam:
-
-1. **Estrutura:** P07 (composition root) → P02 (config externa) → P05 (dividir God Class em camadas) → P06 (extrair regra para controllers)
-2. **Segurança:** P01 → P03 → P04
-3. **Robustez:** P11 → P10 → P08 → P09
-4. **Acabamento:** P12 → P13
-5. **Validação:** boot + chamada de todos os endpoints do inventário (ver SKILL.md)
+1. **Estrutura:** P07 → P02 → P05 → P06.
+2. **Segurança:** P01 → P03 → P04.
+3. **Robustez:** P11 → P10 → P08 → P09.
+4. **Acabamento:** P12 → P13.
+5. **Validação:** boot + chamada de todos os endpoints do inventário (ver `SKILL.md`).
 
 Regras gerais:
-- Preserve paths, métodos, status codes e formato das respostas (ver `mvc-guidelines.md`, seção 4).
-- **Não adicione dependências novas** se a stdlib ou o framework já resolvem (ex: `werkzeug.security` e `itsdangerous` vêm com o Flask; `crypto` vem com o Node).
+
+- Preserve paths, métodos, status codes e formato das respostas (ver `mvc-guidelines.md`, seção 4), exceto pelas mudanças necessárias à correção de segurança, que devem ser documentadas.
+- Não adicione dependências novas se a biblioteca padrão, o framework ou as dependências existentes resolverem o problema de forma segura.
 - Depois de cada etapa grande, verifique se a aplicação ainda inicia.
 
 ---
 
 ## P01 — Queries parametrizadas
-**Corrige:** AP01 (SQL Injection)
+
+**Corrige:** AP01 (SQL Injection).
+
+**O que fazer:**
+
+- Substitua a concatenação e interpolação de valores em comandos SQL por parâmetros vinculados, utilizando o driver ou ORM existente.
+- Em filtros dinâmicos, monte as condições separadamente dos valores e mantenha todos os dados externos parametrizados. Valide identificadores SQL dinâmicos por uma lista de valores permitidos.
+- Nas consultas de autenticação, localize a conta e verifique a senha separadamente conforme P03.
+- Remova endpoints que executam SQL arbitrário recebido do cliente. Se houver necessidade administrativa legítima, substitua-os por operações predefinidas, restritas e autorizadas. Documente a decisão no resumo da Fase 3.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Python / sqlite3):**
 ```python
@@ -62,10 +73,24 @@ db.all("SELECT * FROM books WHERE id = ?", [req.params.id], cb);
 
 **Endpoint que executa SQL recebido do cliente:** não existe versão segura. Remova a rota, ou, se ela precisar existir, proteja com P04 (admin) e só a registre quando a config de debug estiver ativa. Documente a decisão no resumo da Fase 3.
 
+**Critério de conclusão:** nenhuma entrada externa é incorporada diretamente à estrutura de comandos SQL.
+
 ---
 
 ## P02 — Configuração via variáveis de ambiente
-**Corrige:** AP02 (segredos hardcoded ou expostos)
+
+**Corrige:** AP02 (segredos hardcoded ou expostos).
+
+**O que fazer:**
+
+- Centralize a leitura de configurações em um módulo próprio e carregue-o no composition root.
+- Externalize credenciais, chaves, tokens, parâmetros de banco, porta e modo de debug.
+- Valide a presença e o tipo das configurações necessárias. Mantenha o debug desativado por padrão.
+- Preserve os valores padrão não sensíveis necessários ao funcionamento original, incluindo porta e caminho do banco. Nunca utilize credenciais padrão em produção.
+- Remova ou mascare dados sensíveis dos logs.
+- Crie um `.env.example` com os nomes das variáveis, sem valores secretos reais. Não versione arquivos com segredos.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Python):**
 ```python
@@ -111,10 +136,24 @@ logger.info(`Charging card ending in ${String(cardNumber).slice(-4)}`);
 
 Crie também um `.env.example` listando as variáveis, **sem valores reais**. Valores padrão no código servem apenas para desenvolvimento local e nunca são credenciais de produção. Os padrões devem reproduzir o comportamento original (mesma porta, mesmo arquivo de banco) para que a aplicação continue iniciando igual.
 
+**Critério de conclusão:** a aplicação inicia com configuração válida e não depende de segredos fixos no código.
+
 ---
 
 ## P03 — Hash de senha seguro + resposta sem campos sensíveis
-**Corrige:** AP03 (senha insegura)
+
+**Corrige:** AP03 (senha insegura).
+
+**O que fazer:**
+
+- Substitua armazenamento em texto puro, codificação reversível e hashes inadequados por mecanismos de hashing de senha reconhecidos, com salt e custo computacional apropriado.
+- Centralize a geração e a verificação dos hashes utilizando recursos seguros da stack existente.
+- Exclua senhas, hashes e outros campos secretos das respostas e dos logs.
+- Remova senhas padrão fixas. Valide os campos obrigatórios conforme P10.
+- Atualize os dados iniciais de teste para armazenar hashes das mesmas senhas de teste, preservando a possibilidade de autenticação.
+- Quando existirem contas persistidas com formato antigo, defina uma estratégia segura de migração ou redefinição de senha.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Python):**
 ```python
@@ -166,10 +205,26 @@ def to_dict(self):
 Remova senhas padrão fixas (ex: `password || "123456"`): se a senha é obrigatória, valide-a com P10.
 Se o projeto gera dados iniciais (seed) com senhas em texto puro, atualize o seed para gravar o hash das **mesmas** senhas de teste, para que o login continue funcionando.
 
+**Critério de conclusão:** criação de contas e autenticação funcionam sem armazenar ou expor senhas em formato inseguro.
+
 ---
 
 ## P04 — Autenticação e autorização por decorator/middleware
-**Corrige:** AP04 (endpoint sensível sem proteção)
+
+**Corrige:** AP04 (endpoint sensível sem proteção).
+
+**O que fazer:**
+
+- Identifique os endpoints sensíveis e centralize as verificações de autenticação em middleware, decorator ou mecanismo equivalente.
+- Utilize mecanismos de autenticação consolidados da stack. Valide a autenticidade, validade e expiração das credenciais antes de disponibilizar a identidade ao restante da aplicação.
+- Verifique permissões, papéis e propriedade dos recursos nas operações que exigem autorização. Restrinja alterações de privilégios a usuários autorizados.
+- Substitua tokens falsos ou previsíveis por credenciais seguras, mantendo o nome do campo da resposta de login.
+- Retorne 401 para autenticação ausente ou inválida e 403 para permissões insuficientes.
+- Se não houver login e for necessário proteger operações administrativas, utilize uma credencial administrativa segura fornecida pela configuração, documentando a decisão.
+- Registre no resumo da Fase 3 os endpoints que passaram a exigir autenticação e valide-os com credenciais apropriadas, além dos casos de acesso negado.
+- Decida quais endpoints proteger pela tabela da regra 6 de `mvc-guidelines.md`, seção 4.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Python):**
 ```python
@@ -249,10 +304,23 @@ router.delete("/api/members/:id", requireAdmin, memberController.remove);
 
 **Impacto no contrato:** um endpoint que passa a exigir autenticação responde `401` sem token. Na validação, chame-o **com** um token válido e registre no resumo da Fase 3 quais endpoints passaram a ser protegidos. Se o projeto não tiver nenhuma forma de obter um token (não há login), proteja com um token de admin lido da config (`ADMIN_TOKEN`) e documente.
 
+**Critério de conclusão:** operações protegidas somente são executadas por identidades devidamente autenticadas e autorizadas.
+
 ---
 
 ## P05 — Dividir God Class / God File em camadas
-**Corrige:** AP05
+
+**Corrige:** AP05.
+
+**O que fazer:**
+
+- Identifique responsabilidades misturadas em arquivos ou classes excessivamente abrangentes.
+- Separe models responsáveis pelo acesso a dados, controllers responsáveis pelo fluxo e pelas regras de negócio, e routes responsáveis pelo roteamento.
+- Organize os módulos por entidade ou recurso, respeitando as convenções do projeto.
+- Mova inicialização do banco, criação de tabelas e dados iniciais para um módulo próprio, acionado pelo composition root.
+- Atualize todas as referências e remova o arquivo antigo após confirmar que não é mais utilizado.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Node) — uma classe que faz tudo:**
 ```js
@@ -309,10 +377,23 @@ module.exports = (loanController) => {
 
 A criação das tabelas e os dados iniciais vão para um módulo próprio (ex: `src/database.py` / `src/database.js`), chamado pelo composition root. Depois de migrar tudo, **apague o arquivo antigo**.
 
+**Critério de conclusão:** cada módulo possui responsabilidade definida e a aplicação mantém os fluxos existentes.
+
 ---
 
 ## P06 — Extrair regra de negócio da rota para o controller
-**Corrige:** AP06
+
+**Corrige:** AP06.
+
+**O que fazer:**
+
+- Mantenha as rotas restritas ao recebimento da requisição, encaminhamento ao controller e integração com a resposta HTTP.
+- Transfira cálculos, decisões, regras e coordenação de operações para os controllers correspondentes.
+- Delegue acesso a dados aos models ou à camada de persistência.
+- Centralize regras repetidas em um único método na camada apropriada.
+- Preserve resultados, mensagens e estrutura das respostas.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Flask):**
 ```python
@@ -352,10 +433,23 @@ def member_report(member_id):
 ```
 Regras repetidas em várias rotas (ex: "está atrasado?") passam a usar **um único** método no model ou no controller.
 
+**Critério de conclusão:** as rotas não concentram regras de negócio nem consultas diretas ao banco.
+
 ---
 
 ## P07 — Injeção de dependência e composition root
-**Corrige:** AP07 (estado global mutável / acoplamento)
+
+**Corrige:** AP07 (estado global mutável / acoplamento).
+
+**O que fazer:**
+
+- Crie um composition root responsável por carregar configurações, inicializar dependências, registrar rotas, middlewares e tratamento de erros.
+- Substitua estado global mutável compartilhado por dependências com ciclo de vida explícito.
+- Injete conexões, models, caches e demais serviços nos componentes que os utilizam.
+- Gerencie abertura, reutilização e encerramento das conexões conforme os mecanismos da stack. Se houver ORM, integre-o ao ciclo de vida da aplicação.
+- Mantenha o entry point enxuto e preserve o comando original de inicialização.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Python):**
 ```python
@@ -430,10 +524,23 @@ app.use(errorHandler);
 app.listen(settings.port, () => logger.info(`Servidor na porta ${settings.port}`));
 ```
 
+**Critério de conclusão:** a montagem da aplicação está centralizada e as dependências têm responsabilidades e ciclos de vida definidos.
+
 ---
 
 ## P08 — Eliminar N+1 com JOIN, eager loading ou agregação
-**Corrige:** AP08
+
+**Corrige:** AP08.
+
+**O que fazer:**
+
+- Identifique consultas repetidas dentro de loops e carregamentos de relacionamentos que crescem com a quantidade de registros.
+- Substitua-os por JOINs, eager loading, consultas em lote ou agregações, conforme a stack e o caso.
+- Consolide contagens e agrupamentos repetidos em consultas agregadas quando adequado.
+- Reconstrua os resultados mantendo as mesmas chaves, aninhamentos, ordenação e tratamento de relacionamentos ausentes do contrato original.
+- Verifique que a redução de consultas não altera os resultados.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Python / sqlite3) — 1 + N + N×M queries:**
 ```python
@@ -500,10 +607,22 @@ db.all(`
 
 Ao reescrever, **mantenha exatamente o formato da resposta original** (mesmas chaves e aninhamento).
 
+**Critério de conclusão:** a quantidade de consultas não cresce desnecessariamente com cada registro retornado.
+
 ---
 
 ## P09 — Substituir APIs deprecated
-**Corrige:** AP09
+
+**Corrige:** AP09.
+
+**O que fazer:**
+
+- Consulte o catálogo `anti-patterns.md` (AP09) e identifique APIs obsoletas utilizadas no projeto.
+- Substitua-as por alternativas suportadas pela versão instalada da linguagem, framework ou biblioteca.
+- Verifique mudanças de comportamento, tipos, valores de retorno e exceções.
+- Preserve a compatibilidade de datas e horários com os dados persistidos, evitando misturar valores com e sem timezone nas comparações.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes:**
 ```python
@@ -536,10 +655,24 @@ const { pathname } = new URL(req.url, `http://${req.headers.host}`);
 ```
 Consulte a tabela completa em `anti-patterns.md` (AP09). Cuidado com mudanças de comportamento: ao trocar por datetimes com timezone, compare sempre valores do mesmo tipo (naive com naive, aware com aware).
 
+**Critério de conclusão:** as APIs obsoletas identificadas foram substituídas sem regressões de comportamento.
+
 ---
 
 ## P10 — Camada de validação centralizada
-**Corrige:** AP10
+
+**Corrige:** AP10.
+
+**O que fazer:**
+
+- Centralize as regras de validação em módulos próprios, organizados por recurso ou operação.
+- Valide a estrutura da entrada, campos obrigatórios, tipos, limites e valores permitidos antes de utilizá-los.
+- Reutilize regras comuns entre criação e atualização, respeitando as diferenças legítimas entre operações completas e parciais.
+- Corrija inconsistências entre caminhos que deveriam aplicar as mesmas regras.
+- Realize conversões de tipo somente após validar os valores recebidos.
+- Preserve as mensagens, o formato e o status 400 das respostas de validação existentes, acrescentando as verificações necessárias.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Python) — criar e atualizar com checagens copiadas e diferentes:**
 ```python
@@ -591,10 +724,24 @@ if (error) return res.status(400).send(error);
 const code = String(req.body.code);
 ```
 
+**Critério de conclusão:** entradas inválidas são rejeitadas de forma consistente antes de atingir regras de negócio ou persistência.
+
 ---
 
 ## P11 — Error handler centralizado
-**Corrige:** AP11
+
+**Corrige:** AP11.
+
+**O que fazer:**
+
+- Centralize o tratamento de erros em um handler ou middleware registrado conforme o ciclo de execução do framework.
+- Diferencie erros esperados de validação, autenticação, autorização e recurso inexistente de falhas inesperadas.
+- Preserve status codes, formato, chaves e campos adicionais das respostas de erro existentes, exceto informações internas sensíveis.
+- Registre falhas inesperadas internamente e retorne uma mensagem genérica com status 500.
+- Encaminhe erros síncronos, assíncronos e de banco ao tratamento apropriado. Nunca devolva sucesso quando a operação falhar.
+- Remova blocos repetitivos de tratamento de erros quando forem substituídos pelo mecanismo centralizado.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes (Python) — try/except repetido em todo handler:**
 ```python
@@ -666,10 +813,22 @@ db.run("DELETE FROM members WHERE id = ?", [id], (err) => {
 });
 ```
 
+**Critério de conclusão:** os erros são tratados consistentemente, sem vazamento de detalhes internos ou falhas silenciosas.
+
 ---
 
 ## P12 — Constantes nomeadas e renomeação
-**Corrige:** AP12
+
+**Corrige:** AP12.
+
+**O que fazer:**
+
+- Substitua números mágicos e strings repetidas que representam regras de negócio por constantes nomeadas, enums ou estruturas equivalentes.
+- Utilize nomes descritivos para variáveis, funções, parâmetros e estruturas de dados.
+- Agrupe valores relacionados quando isso reduzir repetição e melhorar a clareza.
+- Preserve valores armazenados no banco, nomes de campos externos e regras de negócio, incluindo limites e ordem de avaliação.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes:**
 ```python
@@ -704,10 +863,23 @@ const { mbr: memberId, bk_id: bookId } = req.body;
 
 Status e papéis usados como strings soltas (`"returned"`, `"admin"`) viram constantes ou enum (`LoanStatus.RETURNED`, `Role.ADMIN`). O valor gravado no banco e devolvido na API continua o mesmo.
 
+**Critério de conclusão:** o código expressa claramente a finalidade de cada valor e identificador sem modificar contratos externos.
+
 ---
 
 ## P13 — Logger configurado e remoção de código morto
-**Corrige:** AP13
+
+**Corrige:** AP13.
+
+**O que fazer:**
+
+- Substitua impressões de diagnóstico dispersas por um mecanismo de logging consistente.
+- Configure o logger uma única vez no composition root ou módulo de configuração correspondente.
+- Utilize níveis adequados de log e associe a verbosidade à configuração da aplicação.
+- Não registre segredos ou dados sensíveis.
+- Identifique imports, variáveis, funções e exports sem uso. Confirme a ausência de referências, inclusive registros indiretos, antes de removê-los.
+
+**Exemplos (domínio fictício de biblioteca — ilustrativos, não copie nomes):**
 
 **Antes:**
 ```python
@@ -737,3 +909,5 @@ const logger = {
 module.exports = logger;
 ```
 Remova imports, variáveis, funções e exports não usados. Antes de remover, confirme com uma busca no projeto que não há outra referência.
+
+**Critério de conclusão:** o logging é consistente e o código comprovadamente inutilizado foi removido sem afetar a aplicação.

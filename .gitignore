@@ -10,3 +10,10 @@ venv/
 # SQLite
 *.db
 instance/
+.venv/
+node_modules/
+__pycache__/
+*.db
+instance/
+.env
+.DS_Store

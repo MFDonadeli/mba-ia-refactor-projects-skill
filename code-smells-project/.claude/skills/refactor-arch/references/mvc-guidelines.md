@@ -31,55 +31,31 @@ Middlewares   Services (integrações externas)
 
 - Uma camada só chama a camada **abaixo** dela. Models nunca importam controllers; controllers nunca importam routes.
 - Dependências (conexão de banco, serviços) são **criadas no composition root** e passadas adiante, nunca criadas como globais no import do módulo.
+- Routes e controllers não importam o driver do banco"
 
 ## 3. Estrutura de diretórios alvo
 
-### Python / Flask
 ```
 <projeto>/
-├── app.py                      # entry point: só importa create_app() e roda
+├── <app_file>                  # entry point: só importa create_app() e roda
 ├── requirements.txt
 ├── .env.example                # variáveis necessárias, sem valores reais
 └── src/
-    ├── __init__.py
-    ├── app.py                  # create_app(): composition root
+    ├── <app_file>              # create_app(): composition root
     ├── config/
-    │   └── settings.py
-    ├── database.py             # conexão / instância do ORM
+    │   └── <settings_file>
+    ├── <database_file>             # conexão / instância do ORM
     ├── models/
-    │   └── <entidade>_model.py
+    │   └── <entidade>_model
     ├── controllers/
-    │   └── <recurso>_controller.py
+    │   └── <recurso>_controller
     ├── views/                  # (ou routes/)
-    │   └── <recurso>_routes.py # um Blueprint por recurso
+    │   └── <recurso>_routes # um Blueprint por recurso
     ├── middlewares/
-    │   ├── error_handler.py
-    │   └── auth.py             # se houver endpoints protegidos
+    │   ├── error_handler
+    │   └── auth             # se houver endpoints protegidos
     ├── validators/             # opcional
     └── services/               # opcional: integrações externas
-```
-
-### Node.js / Express
-```
-<projeto>/
-├── package.json                # script "start" continua funcionando
-├── .env.example
-└── src/
-    ├── app.js                  # composition root + app.listen (entry point)
-    ├── config/
-    │   └── settings.js
-    ├── database.js
-    ├── models/
-    │   └── <entidade>.model.js
-    ├── controllers/
-    │   └── <recurso>.controller.js
-    ├── routes/
-    │   └── <recurso>.routes.js # um express.Router por recurso
-    ├── middlewares/
-    │   ├── errorHandler.js
-    │   └── auth.js
-    ├── validators/             # opcional
-    └── services/               # opcional
 ```
 
 Convenções:
@@ -109,7 +85,25 @@ Convenções:
 | Tem `utils/` com funções duplicadas ou sem uso | Remover duplicatas/código morto; manter só funções puras usadas |
 | Config hardcoded no entry point | Extrair para `config/settings` |
 
-## 6. Checklist de conformidade (verificar ao final da Fase 3)
+## 6. **Autenticação e autorização (P04):** proteja todo endpoint sensível. A decisão segue esta tabela, em qualquer projeto:
+
+   | Tipo de endpoint | Acesso |
+   |---|---|
+   | Leitura pública de catálogo/conteúdo, health check, índice, cadastro de conta, login | Público (mantém o acesso original) |
+   | Leitura ou alteração de dados de um usuário específico (perfil, pedidos, tarefas, matrículas) | Próprio usuário ou admin |
+   | Criação, alteração ou exclusão de recursos compartilhados; listagens de todos os usuários ou registros; relatórios; alteração de papel/permissão | Admin |
+   | Operações destrutivas em massa (reset do banco) | Admin |
+   | Execução de SQL ou código enviado pelo cliente | Remover (não existe versão segura) |
+
+   Regras complementares:
+   - **Login:** se o projeto tem login, ele passa a emitir um token assinado (mantendo o nome do campo de resposta, se já existia). Se o projeto não tem login, proteja as rotas de admin com um `ADMIN_TOKEN` lido da configuração; se a variável não estiver definida, gere um valor aleatório no boot e registre-o uma vez no log (apenas fora de produção).
+   - **Sem travas extras:** não desative endpoints protegidos por flags adicionais (ex: `ALLOW_X=false`). Autenticação + autorização bastam; o endpoint deve continuar funcionando para quem tem permissão.
+   - **Contas de teste:** `python app.py` / `npm start` sem variáveis extras deve subir com as mesmas contas de teste do projeto original (senhas em hash), para que o login e os endpoints protegidos possam ser validados.
+   - **Respostas:** 401 para credencial ausente ou inválida, 403 para permissão insuficiente, no mesmo formato de erro do projeto.
+   - **Validação:** chame cada endpoint protegido com uma credencial válida (deve responder como na linha de base) e sem credencial (deve responder 401).
+   - **Documentação:** liste no resumo da Fase 3 ("Contract changes") e no README do projeto quais endpoints passaram a exigir autenticação e como obter o token.
+
+## 7. Checklist de conformidade (verificar ao final da Fase 3)
 
 - [ ] Estrutura de diretórios segue a seção 3
 - [ ] Configuração extraída para módulo de config (sem segredos hardcoded)

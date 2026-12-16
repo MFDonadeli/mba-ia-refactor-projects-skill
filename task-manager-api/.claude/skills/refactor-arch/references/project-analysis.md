@@ -87,6 +87,8 @@ A classificação define a estratégia da Fase 3:
 - Monolito → criar a estrutura MVC completa.
 - Parcialmente em camadas → preservar o que já está adequado; mover/extrair apenas o necessário.
 
+O nome dos arquivos não define camadas. Se cada arquivo concentra todos os domínios e mistura SQL, regras e formatação, classifique como monolito, mesmo que os arquivos se chamem models/controllers. "Parcialmente em camadas" exige separação real de responsabilidades (ex: pastas por camada, um arquivo por entidade), ainda que com vazamentos.
+
 ## 8. Como iniciar a aplicação (para a validação da Fase 3)
 
 | Stack | Instalação | Execução | Porta padrão |
