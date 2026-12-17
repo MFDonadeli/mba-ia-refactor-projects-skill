@@ -1,0 +1,34 @@
+## GET curl.exe http://localhost:5000
+{"endpoints":{"health":"/health","login":"/login","pedidos":"/pedidos","produtos":"/produtos","relatorios":"/relatorios/vendas","usuarios":"/usuarios"},"mensagem":"Bem-vindo \u00e0 API da Loja","versao":"1.0.0"}
+
+## GET curl.exe http://localhost:5000/health 
+{"ambiente":"desenvolvimento","counts":{"pedidos":0,"produtos":10,"usuarios":3},"database":"connected","debug":false,"status":"ok","versao":"1.0.0"}
+
+## GET curl.exe http://localhost:5000/usuarios -H "Authorization: Bearer eyJpZCI6MSwidGlwbyI6ImFkbWluIn0.ayMn9A.AC798qb8QWuRm_4Fx_ObLKxF2qA"
+{"dados":[{"criado_em":"2026-12-16 23:56:02","email":"admin@loja.com","id":1,"nome":"Admin","tipo":"admin"},{"criado_em":"2026-12-16 23:56:02","email":"joao@email.com","id":2,"nome":"Jo\u00e3o Silva","tipo":"cliente"},{"criado_em":"2026-12-16 23:56:02","email":"maria@email.com","id":3,"nome":"Maria Santos","tipo":"cliente"}],"sucesso":true}
+
+## app.py logs
+
+2026-12-16 18:56:01,956 [WARNING] src.app: SECRET_KEY não definida: usando chave aleatória (tokens expiram ao reiniciar)
+2026-12-16 18:56:02,306 [INFO] src.seed: Banco populado com dados iniciais
+2026-12-16 18:56:02,306 [INFO] __main__: Servidor iniciado em http://0.0.0.0:5000
+ * Serving Flask app 'src.app'
+ * Debug mode: off
+2026-12-16 18:56:04,627 [INFO] werkzeug: WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.40.23:5000
+2026-12-16 18:56:04,627 [INFO] werkzeug: Press CTRL+C to quit
+2026-12-16 18:56:20,926 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 18:56:20] "GET / HTTP/1.1" 200 -
+2026-12-16 18:56:21,670 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 18:56:21] "GET /favicon.ico HTTP/1.1" 404 -
+2026-12-16 18:58:31,544 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 18:58:31] "GET /health HTTP/1.1" 200 -
+2026-12-16 18:58:41,125 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 18:58:41] "GET /login HTTP/1.1" 405 -
+2026-12-16 18:58:51,698 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 18:58:51] "GET /usuarios HTTP/1.1" 401 -
+2026-12-16 19:02:29,895 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 19:02:29] "GET / HTTP/1.1" 200 -
+2026-12-16 19:02:49,306 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 19:02:49] "GET / HTTP/1.1" 200 -
+2026-12-16 19:02:55,880 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 19:02:55] "GET / HTTP/1.1" 200 -
+2026-12-16 19:03:24,756 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 19:03:24] "GET / HTTP/1.1" 200 -
+2026-12-16 19:06:00,633 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 19:06:00] "GET /health HTTP/1.1" 200 -
+2026-12-16 19:08:20,792 [INFO] src.controllers.usuario_controller: Login bem-sucedido do usuário 1
+2026-12-16 19:08:20,792 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 19:08:20] "POST /login HTTP/1.1" 200 -
+2026-12-16 19:09:36,917 [INFO] werkzeug: 127.0.0.1 - - [16/Dec/2026 19:09:36] "GET /usuarios HTTP/1.1" 200 -

@@ -1,0 +1,28 @@
+## GET curl.exe http://localhost:5000
+{"message":"Task Manager API","version":"1.0"}
+
+## GET curl.exe http://localhost:5000/health
+{"status":"ok","timestamp":"2026-12-16 19:13:38.074379"}
+
+## GET curl.exe http://localhost:5000/users -H "Authorization: Bearer eyJpZCI6MX0.ayMp1A.1xeC1E_KXAxU128E846Y2OpbAH8"   
+[{"active":true,"created_at":"2026-12-17 00:12:09.883569","email":"joao@email.com","id":1,"name":"Jo\u00e3o Silva","role":"admin","task_count":4},{"active":true,"created_at":"2026-12-17 00:12:09.883569","email":"maria@email.com","id":2,"name":"Maria Santos","role":"user","task_count":3},{"active":true,"created_at":"2026-12-17 00:12:09.883569","email":"pedro@email.com","id":3,"name":"Pedro Oliveira","role":"manager","task_count":3}]
+
+## app.py logs
+
+2026-12-16 19:12:09,547 WARNING [src.app] SECRET_KEY não definida: usando chave aleatória (tokens expiram ao reiniciar)
+2026-12-16 19:12:09,915 INFO [src.seed] Seed concluído: 3 usuários, 4 categorias, 10 tasks
+ * Serving Flask app 'src.app'
+ * Debug mode: off
+2026-12-16 19:12:09,932 INFO [werkzeug] WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.40.23:5000
+2026-12-16 19:12:09,932 INFO [werkzeug] Press CTRL+C to quit
+2026-12-16 19:12:21,820 INFO [werkzeug] 127.0.0.1 - - [16/Dec/2026 19:12:21] "GET / HTTP/1.1" 200 -
+2026-12-16 19:12:55,828 INFO [werkzeug] 127.0.0.1 - - [16/Dec/2026 19:12:55] "GET / HTTP/1.1" 200 -
+2026-12-16 19:13:38,074 INFO [werkzeug] 127.0.0.1 - - [16/Dec/2026 19:13:38] "GET /health HTTP/1.1" 200 -
+2026-12-16 19:14:03,820 INFO [werkzeug] 127.0.0.1 - - [16/Dec/2026 19:14:03] "POST /login HTTP/1.1" 400 -
+2026-12-16 19:15:48,051 INFO [werkzeug] 127.0.0.1 - - [16/Dec/2026 19:15:48] "POST /login HTTP/1.1" 401 -
+2026-12-16 19:16:20,729 INFO [werkzeug] 127.0.0.1 - - [16/Dec/2026 19:16:20] "POST /login HTTP/1.1" 200 -
+2026-12-16 19:17:07,522 INFO [werkzeug] 127.0.0.1 - - [16/Dec/2026 19:17:07] "GET /usuarios HTTP/1.1" 404 -
+2026-12-16 19:17:18,083 INFO [werkzeug] 127.0.0.1 - - [16/Dec/2026 19:17:18] "GET /users HTTP/1.1" 200 -
